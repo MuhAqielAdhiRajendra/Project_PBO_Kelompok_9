@@ -17,12 +17,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Menyimpan semua info ke satu file JSON. Parser JSON ditulis sendiri (Java murni),
- * cukup untuk format yang ditulis kelas ini: array berisi objek datar bernilai string.
+ * Menyimpan semua info ke satu file JSON. Parser JSON ditulis sendiri (Java
+ * murni),
+ * cukup untuk format yang ditulis kelas ini: array berisi objek datar bernilai
+ * string.
  */
 public class FileBeasiswaRepository implements BeasiswaRepository {
-    private static final String[] FIELD = {"id", "namaPengirim", "namaBeasiswa", "penyelenggara",
-            "deadline", "jenjang", "kategori", "link", "deskripsi", "dibuatPada"};
+    private static final String[] FIELD = { "id", "namaPengirim", "namaBeasiswa", "penyelenggara",
+            "deadline", "jenjang", "kategori", "link", "deskripsi", "dibuatPada" };
 
     private final Path file;
     private List<Beasiswa> cache;
@@ -34,17 +36,20 @@ public class FileBeasiswaRepository implements BeasiswaRepository {
     @Override
     public synchronized List<Beasiswa> ambilSemua() throws IOException {
         if (cache == null) {
-            cache = new ArrayList<>();
+            List<Beasiswa> dibaca = new ArrayList<>();
             if (Files.exists(file)) {
+                byte[] isi = Files.readAllBytes(file); // gagal baca: IOException, cache tetap null
                 try {
-                    cache.addAll(parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8)));
+                    dibaca.addAll(parse(new String(isi, StandardCharsets.UTF_8)));
                 } catch (RuntimeException e) {
-                    // file rusak: amankan dulu supaya tidak tertimpa saat simpan berikutnya
                     Path backup = file.resolveSibling(file.getFileName() + ".rusak");
                     Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
-                    throw new IOException("File data rusak, disalin ke " + backup + ".\nAplikasi mulai dengan daftar kosong.", e);
+                    cache = new ArrayList<>(); // sudah dibackup, boleh mulai dari daftar kosong
+                    throw new IOException(
+                            "File data rusak, disalin ke " + backup + ".\nAplikasi mulai dengan daftar kosong.", e);
                 }
             }
+            cache = dibaca; // diisi hanya setelah baca + parse berhasil
         }
         return new ArrayList<>(cache);
     }
@@ -55,11 +60,15 @@ public class FileBeasiswaRepository implements BeasiswaRepository {
         try {
             baru = ambilSemua();
         } catch (IOException e) {
+            if (cache == null)
+                throw e; // gagal baca (bukan rusak): jangan timpa file lama
             baru = new ArrayList<>(cache); // file rusak sudah dibackup, lanjut dari daftar kosong
         }
         baru.add(b);
-        if (file.getParent() != null) Files.createDirectories(file.getParent());
-        // tulis ke file sementara lalu pindahkan, supaya file lama tidak setengah tertulis kalau gagal
+        if (file.getParent() != null)
+            Files.createDirectories(file.getParent());
+        // tulis ke file sementara lalu pindahkan, supaya file lama tidak setengah
+        // tertulis kalau gagal
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.write(tmp, toJson(baru).getBytes(StandardCharsets.UTF_8));
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
@@ -72,15 +81,18 @@ public class FileBeasiswaRepository implements BeasiswaRepository {
         StringBuilder sb = new StringBuilder("[\n");
         for (int i = 0; i < list.size(); i++) {
             Beasiswa b = list.get(i);
-            String[] nilai = {b.getId(), b.getNamaPengirim(), b.getNamaBeasiswa(), b.getPenyelenggara(),
+            String[] nilai = { b.getId(), b.getNamaPengirim(), b.getNamaBeasiswa(), b.getPenyelenggara(),
                     b.getDeadline().toString(), b.getJenjang().name(), b.getKategori().name(),
-                    b.getLink(), b.getDeskripsi(), b.getDibuatPada().toString()};
+                    b.getLink(), b.getDeskripsi(), b.getDibuatPada().toString() };
             sb.append("  {");
             for (int f = 0; f < FIELD.length; f++) {
-                if (f > 0) sb.append(", ");
+                if (f > 0)
+                    sb.append(", ");
                 sb.append('"').append(FIELD[f]).append("\": ");
-                if (nilai[f] == null) sb.append("null");
-                else sb.append('"').append(escape(nilai[f])).append('"');
+                if (nilai[f] == null)
+                    sb.append("null");
+                else
+                    sb.append('"').append(escape(nilai[f])).append('"');
             }
             sb.append(i < list.size() - 1 ? "},\n" : "}\n");
         }
@@ -91,14 +103,26 @@ public class FileBeasiswaRepository implements BeasiswaRepository {
         StringBuilder sb = new StringBuilder();
         for (char c : s.toCharArray()) {
             switch (c) {
-                case '"': sb.append("\\\""); break;
-                case '\\': sb.append("\\\\"); break;
-                case '\n': sb.append("\\n"); break;
-                case '\r': sb.append("\\r"); break;
-                case '\t': sb.append("\\t"); break;
+                case '"':
+                    sb.append("\\\"");
+                    break;
+                case '\\':
+                    sb.append("\\\\");
+                    break;
+                case '\n':
+                    sb.append("\\n");
+                    break;
+                case '\r':
+                    sb.append("\\r");
+                    break;
+                case '\t':
+                    sb.append("\\t");
+                    break;
                 default:
-                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c));
-                    else sb.append(c);
+                    if (c < 0x20)
+                        sb.append(String.format("\\u%04x", (int) c));
+                    else
+                        sb.append(c);
             }
         }
         return sb.toString();
@@ -134,7 +158,8 @@ public class FileBeasiswaRepository implements BeasiswaRepository {
         Map<String, String> object() {
             Map<String, String> m = new LinkedHashMap<>();
             expect('{');
-            if (tryConsume('}')) return m;
+            if (tryConsume('}'))
+                return m;
             do {
                 String key = string();
                 expect(':');
@@ -158,26 +183,42 @@ public class FileBeasiswaRepository implements BeasiswaRepository {
             StringBuilder sb = new StringBuilder();
             while (true) {
                 char c = s.charAt(pos++);
-                if (c == '"') return sb.toString();
+                if (c == '"')
+                    return sb.toString();
                 if (c != '\\') {
                     sb.append(c);
                     continue;
                 }
                 char e = s.charAt(pos++);
                 switch (e) {
-                    case 'n': sb.append('\n'); break;
-                    case 'r': sb.append('\r'); break;
-                    case 't': sb.append('\t'); break;
-                    case 'b': sb.append('\b'); break;
-                    case 'f': sb.append('\f'); break;
-                    case 'u': sb.append((char) Integer.parseInt(s.substring(pos, pos + 4), 16)); pos += 4; break;
-                    default: sb.append(e); // \" \\ \/
+                    case 'n':
+                        sb.append('\n');
+                        break;
+                    case 'r':
+                        sb.append('\r');
+                        break;
+                    case 't':
+                        sb.append('\t');
+                        break;
+                    case 'b':
+                        sb.append('\b');
+                        break;
+                    case 'f':
+                        sb.append('\f');
+                        break;
+                    case 'u':
+                        sb.append((char) Integer.parseInt(s.substring(pos, pos + 4), 16));
+                        pos += 4;
+                        break;
+                    default:
+                        sb.append(e); // \" \\ \/
                 }
             }
         }
 
         void expect(char c) {
-            if (!tryConsume(c)) throw new IllegalStateException("JSON: diharapkan '" + c + "' di posisi " + pos);
+            if (!tryConsume(c))
+                throw new IllegalStateException("JSON: diharapkan '" + c + "' di posisi " + pos);
         }
 
         boolean tryConsume(char c) {
@@ -190,7 +231,8 @@ public class FileBeasiswaRepository implements BeasiswaRepository {
         }
 
         void skipSpace() {
-            while (pos < s.length() && Character.isWhitespace(s.charAt(pos))) pos++;
+            while (pos < s.length() && Character.isWhitespace(s.charAt(pos)))
+                pos++;
         }
     }
 }
