@@ -3,3 +3,4 @@ test-build/
 data/
 *.jar
 sources.txt
+.env
