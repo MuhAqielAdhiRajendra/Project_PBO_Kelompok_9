@@ -1,5 +1,6 @@
 package beasiswa.ui;
 
+import beasiswa.model.Beasiswa;
 import beasiswa.model.Jenjang;
 import beasiswa.model.Kategori;
 import beasiswa.service.BeasiswaService;
@@ -15,7 +16,7 @@ import java.util.Date;
 /** Form tambah info. Validasi tetap di BeasiswaService; dialog hanya menampilkan pesannya. */
 public class FormBeasiswaDialog extends JDialog {
     private final BeasiswaService service;
-    private boolean tersimpan;
+    private Beasiswa hasil;
 
     private final JTextField namaPengirim = new JTextField(25);
     private final JTextField namaBeasiswa = new JTextField(25);
@@ -82,10 +83,9 @@ public class FormBeasiswaDialog extends JDialog {
     private void simpan() {
         LocalDate tgl = ((Date) deadline.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
         try {
-            service.tambah(namaPengirim.getText(), namaBeasiswa.getText(), penyelenggara.getText(), tgl,
+            hasil = service.tambah(namaPengirim.getText(), namaBeasiswa.getText(), penyelenggara.getText(), tgl,
                     (Jenjang) jenjang.getSelectedItem(), (Kategori) kategori.getSelectedItem(),
                     link.getText(), deskripsi.getText());
-            tersimpan = true;
             dispose();
         } catch (ValidasiException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Input belum benar", JOptionPane.WARNING_MESSAGE);
@@ -96,7 +96,12 @@ public class FormBeasiswaDialog extends JDialog {
     }
 
     public boolean isTersimpan() {
-        return tersimpan;
+        return hasil != null;
+    }
+
+    /** Info yang baru disimpan, atau null jika dialog dibatalkan. */
+    public Beasiswa getHasil() {
+        return hasil;
     }
 
     public String getNamaPengirim() {

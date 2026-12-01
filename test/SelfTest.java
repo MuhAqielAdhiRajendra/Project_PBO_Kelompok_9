@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
 
 /** Jalankan: java -ea -cp build;test-build SelfTest */
@@ -23,8 +24,11 @@ public class SelfTest {
         s.tambah("Budi", "KIP", "Kemendikbud", now.plusDays(3), Jenjang.S1, Kategori.PENUH_DALAM, "", "biaya hidup");
         assert s.cari("", null, null).get(0).getNamaBeasiswa().equals("KIP") : "harus urut deadline";
         assert s.cari("lpdp", null, null).size() == 1;
-        assert s.cari("", Jenjang.S1, null).size() == 1;
-        assert s.cari("BIAYA", null, Kategori.PENUH_DALAM).size() == 1 : "cari di deskripsi, tanpa beda huruf besar";
+        assert s.cari("", EnumSet.of(Jenjang.S1), null).size() == 1;
+        assert s.cari("", EnumSet.of(Jenjang.S1, Jenjang.S2), null).size() == 2 : "beberapa jenjang dicentang";
+        assert s.cari("", EnumSet.noneOf(Jenjang.class), EnumSet.noneOf(Kategori.class)).size() == 2 : "kosong = semua";
+        assert s.cari("", null, EnumSet.of(Kategori.PENUH_LUAR, Kategori.PARSIAL_DALAM)).size() == 1;
+        assert s.cari("BIAYA", null, EnumSet.of(Kategori.PENUH_DALAM)).size() == 1 : "cari di deskripsi, tanpa beda huruf besar";
         assert s.cari("", null, null).get(0).isSegeraTutup();
         gagal(() -> s.tambah("", "X", "Y", now, Jenjang.S1, Kategori.PENUH_DALAM, null, null));
         gagal(() -> s.tambah("A", "X", "Y", now.minusDays(1), Jenjang.S1, Kategori.PENUH_DALAM, null, null));

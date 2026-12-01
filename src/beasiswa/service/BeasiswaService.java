@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -45,15 +46,22 @@ public class BeasiswaService {
         return b;
     }
 
-    /** Cari + filter, urut deadline terdekat; yang sudah lewat ditaruh paling bawah. jenjang/kategori null = semua. */
-    public List<Beasiswa> cari(String kataKunci, Jenjang jenjang, Kategori kategori) throws IOException {
+    /**
+     * Cari + filter, urut deadline terdekat; yang sudah lewat ditaruh paling bawah.
+     * jenjang/kategori berisi pilihan yang dicentang; null atau kosong = semua.
+     */
+    public List<Beasiswa> cari(String kataKunci, Set<Jenjang> jenjang, Set<Kategori> kategori) throws IOException {
         String kunci = kataKunci == null ? "" : kataKunci.trim().toLowerCase(Locale.ROOT);
         return repository.ambilSemua().stream()
-                .filter(b -> jenjang == null || b.getJenjang() == jenjang)
-                .filter(b -> kategori == null || b.getKategori() == kategori)
+                .filter(b -> tanpaFilter(jenjang) || jenjang.contains(b.getJenjang()))
+                .filter(b -> tanpaFilter(kategori) || kategori.contains(b.getKategori()))
                 .filter(b -> kunci.isEmpty() || cocok(b, kunci))
                 .sorted(Comparator.comparing(Beasiswa::isLewat).thenComparing(Beasiswa::getDeadline))
                 .collect(Collectors.toList());
+    }
+
+    private static boolean tanpaFilter(Set<?> pilihan) {
+        return pilihan == null || pilihan.isEmpty();
     }
 
     private static boolean cocok(Beasiswa b, String kunci) {
