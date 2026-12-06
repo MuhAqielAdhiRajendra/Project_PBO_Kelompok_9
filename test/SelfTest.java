@@ -69,6 +69,13 @@ public class SelfTest {
 
         tesIsiOtomatis(now);
 
+        // jumlah kolom kartu mengikuti lebar panel (kartu min 260px, jarak 16px)
+        assert beasiswa.ui.PanelKartu.kolomUntuk(300) == 1;
+        assert beasiswa.ui.PanelKartu.kolomUntuk(567) == 1 : "568 baru muat 2 kolom";
+        assert beasiswa.ui.PanelKartu.kolomUntuk(568) == 2;
+        assert beasiswa.ui.PanelKartu.kolomUntuk(900) == 3;
+        assert beasiswa.ui.PanelKartu.kolomUntuk(3000) == 4;
+
         System.out.println("Semua tes lulus");
     }
 

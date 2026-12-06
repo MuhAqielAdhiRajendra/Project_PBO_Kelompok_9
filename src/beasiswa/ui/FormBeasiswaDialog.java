@@ -57,8 +57,14 @@ public class FormBeasiswaDialog extends JDialog {
         deskripsi.setWrapStyleWord(true);
 
         JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(14, 14, 6, 14));
-        int row = 0;
+        form.setBackground(Tampilan.KARTU);
+        form.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        GridBagConstraints judulForm = new GridBagConstraints();
+        judulForm.gridwidth = 2;
+        judulForm.anchor = GridBagConstraints.WEST;
+        judulForm.insets = new Insets(0, 4, 6, 4);
+        form.add(seksi("DATA BEASISWA"), judulForm);
+        int row = 1;
         baris(form, row++, "Nama Pengirim", true, namaPengirim);
         baris(form, row++, "Nama Beasiswa", true, namaBeasiswa);
         baris(form, row++, "Penyelenggara", true, penyelenggara);
@@ -69,16 +75,21 @@ public class FormBeasiswaDialog extends JDialog {
         baris(form, row, "Deskripsi", false, new JScrollPane(deskripsi));
 
         JButton simpan = new JButton("Simpan");
+        simpan.setFont(simpan.getFont().deriveFont(Font.BOLD));
         JButton batal = new JButton("Batal");
         simpan.addActionListener(e -> simpan());
         batal.addActionListener(e -> dispose());
         JPanel tombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        tombol.setOpaque(false);
         tombol.add(batal);
         tombol.add(simpan);
         JLabel catatan = new JLabel("* wajib diisi");
-        catatan.setForeground(Color.GRAY);
+        catatan.setForeground(Tampilan.TEKS_PUDAR);
         JPanel bawah = new JPanel(new BorderLayout());
-        bawah.setBorder(BorderFactory.createEmptyBorder(4, 14, 12, 14));
+        bawah.setBackground(Tampilan.KARTU);
+        bawah.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Tampilan.GARIS),
+                BorderFactory.createEmptyBorder(12, 16, 12, 16)));
         bawah.add(catatan, BorderLayout.WEST);
         bawah.add(tombol, BorderLayout.EAST);
         getRootPane().setDefaultButton(simpan);
@@ -90,19 +101,41 @@ public class FormBeasiswaDialog extends JDialog {
         isiOtomatis.setPreferredSize(new Dimension(120, isiOtomatis.getPreferredSize().height));
         masukan.setToolTipText("Link (http/https) atau teks pengumuman beasiswa");
         isiOtomatis.addActionListener(e -> isiOtomatis());
-        JPanel otomatis = new JPanel(new BorderLayout(8, 4));
-        otomatis.setBorder(BorderFactory.createEmptyBorder(14, 14, 0, 14));
-        otomatis.add(new JLabel("Opsional: tempel link atau teks pengumuman, lalu klik Isi otomatis"), BorderLayout.NORTH);
-        otomatis.add(new JScrollPane(masukan), BorderLayout.CENTER);
+        // bagian AI dibedakan dengan latar abu-abu muda, seperti area kartu di jendela utama
+        JLabel petunjuk = new JLabel("Opsional: tempel link atau teks pengumuman, lalu klik Isi otomatis.");
+        petunjuk.setForeground(Tampilan.TEKS_PUDAR);
+        JPanel judulOtomatis = new JPanel(new BorderLayout(0, 4));
+        judulOtomatis.setOpaque(false);
+        judulOtomatis.add(seksi("ISI OTOMATIS DENGAN AI"), BorderLayout.NORTH);
+        judulOtomatis.add(petunjuk, BorderLayout.CENTER);
+        JScrollPane scrollMasukan = new JScrollPane(masukan);
+        scrollMasukan.setBorder(BorderFactory.createLineBorder(Tampilan.GARIS));
+        JPanel otomatis = new JPanel(new BorderLayout(8, 8));
+        otomatis.setBackground(Tampilan.LATAR);
+        otomatis.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Tampilan.GARIS),
+                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+        otomatis.add(judulOtomatis, BorderLayout.NORTH);
+        otomatis.add(scrollMasukan, BorderLayout.CENTER);
         JPanel tombolOtomatis = new JPanel(new BorderLayout());
+        tombolOtomatis.setOpaque(false);
         tombolOtomatis.add(isiOtomatis, BorderLayout.NORTH);
         otomatis.add(tombolOtomatis, BorderLayout.EAST);
 
-        add(otomatis, BorderLayout.NORTH);
-        add(form, BorderLayout.CENTER);
+        // isian di dalam scroll supaya tetap bisa dipakai di layar pendek; tombol Simpan selalu terlihat di bawah
+        PanelGulir isiForm = new PanelGulir();
+        isiForm.add(otomatis, BorderLayout.NORTH);
+        isiForm.add(form, BorderLayout.CENTER);
+        JScrollPane scrollIsi = new JScrollPane(isiForm, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollIsi.setBorder(null);
+        scrollIsi.getVerticalScrollBar().setUnitIncrement(16);
+
+        add(scrollIsi, BorderLayout.CENTER);
         add(bawah, BorderLayout.SOUTH);
         pack();
-        setResizable(false);
+        setSize(Tampilan.muatDiLayar(owner, getWidth(), getHeight()));
+        setMinimumSize(new Dimension(420, 360));
         setLocationRelativeTo(owner);
 
         // kursor langsung di kolom yang perlu diisi
@@ -120,12 +153,60 @@ public class FormBeasiswaDialog extends JDialog {
         c.gridy = row;
         c.insets = new Insets(5, 4, 5, 10);
         c.anchor = atas ? GridBagConstraints.NORTHWEST : GridBagConstraints.WEST;
-        p.add(new JLabel("<html>" + label + (wajib ? " <font color='#C62828'>*</font>" : "") + "</html>"), c);
+        JLabel l = new JLabel("<html>" + label + (wajib ? " <font color='" + Tampilan.hex(Tampilan.MERAH) + "'>*</font>" : "") + "</html>");
+        l.setForeground(Tampilan.TEKS);
+        p.add(l, c);
         c.gridx = 1;
         c.insets = new Insets(5, 0, 5, 4);
-        c.fill = GridBagConstraints.HORIZONTAL;
+        // kotak teks panjang (deskripsi) ikut membesar saat dialog ditinggikan
+        c.fill = atas ? GridBagConstraints.BOTH : GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
+        c.weighty = atas ? 1 : 0;
         p.add(field, c);
+    }
+
+    /**
+     * Isi form di dalam JScrollPane: lebarnya selalu mengikuti dialog, tingginya
+     * mengisi dialog bila muat dan baru bisa di-scroll bila dialog lebih pendek.
+     */
+    private static class PanelGulir extends JPanel implements Scrollable {
+        PanelGulir() {
+            super(new BorderLayout());
+            setBackground(Tampilan.KARTU);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return visibleRect.height - 16;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() instanceof JViewport && getParent().getHeight() > getPreferredSize().height;
+        }
+    }
+
+    /** Judul bagian kecil huruf kapital, sama dengan judul JENJANG/KATEGORI di PanelFilter. */
+    private static JLabel seksi(String teks) {
+        JLabel l = new JLabel(teks);
+        l.setFont(l.getFont().deriveFont(Font.BOLD, 11f));
+        l.setForeground(Tampilan.TEKS_PUDAR);
+        return l;
     }
 
     /**
@@ -139,7 +220,7 @@ public class FormBeasiswaDialog extends JDialog {
                 Component c = super.getListCellRendererComponent(list, value == null ? teks : value,
                         index, isSelected, cellHasFocus);
                 if (value == null && !isSelected)
-                    c.setForeground(Color.GRAY);
+                    c.setForeground(Tampilan.TEKS_PUDAR);
                 return c;
             }
         });

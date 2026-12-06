@@ -18,29 +18,40 @@ public class DetailPanel extends JPanel {
 
     private final JEditorPane isi = new JEditorPane();
     private final JButton bukaLink = new JButton("Buka Link Pendaftaran");
+    private final JPanel bawah = new JPanel(new BorderLayout());
     private String link;
 
     public DetailPanel() {
-        super(new BorderLayout(0, 8));
-        setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        super(new BorderLayout());
+        setBackground(Tampilan.KARTU);
         setPreferredSize(new Dimension(340, 100));
         setMinimumSize(new Dimension(280, 100));
 
         isi.setContentType("text/html");
         isi.setEditable(false);
         isi.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
-        isi.setMargin(new Insets(10, 12, 10, 12));
+        isi.setBackground(Tampilan.KARTU);
+        isi.setForeground(Tampilan.TEKS);
+        isi.setMargin(new Insets(20, 20, 16, 20));
 
+        bukaLink.setFont(bukaLink.getFont().deriveFont(Font.BOLD));
         bukaLink.addActionListener(e -> bukaBrowser());
+        bawah.setBackground(Tampilan.KARTU);
+        bawah.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Tampilan.GARIS),
+                BorderFactory.createEmptyBorder(12, 16, 12, 16)));
+        bawah.add(bukaLink, BorderLayout.CENTER);
 
-        add(new JScrollPane(isi), BorderLayout.CENTER);
-        add(bukaLink, BorderLayout.SOUTH);
+        JScrollPane scroll = new JScrollPane(isi);
+        scroll.setBorder(null);
+        add(scroll, BorderLayout.CENTER);
+        add(bawah, BorderLayout.SOUTH);
         tampilkan(null);
     }
 
     public void tampilkan(Beasiswa b) {
         link = b == null ? null : b.getLink();
-        bukaLink.setVisible(link != null);
+        bawah.setVisible(link != null);
         bukaLink.setToolTipText(link);
         isi.setText(b == null ? kosong() : html(b));
         isi.setCaretPosition(0);
@@ -54,9 +65,11 @@ public class DetailPanel extends JPanel {
     private static String html(Beasiswa b) {
         String warna = Tampilan.hex(Tampilan.warnaStatus(b));
         StringBuilder sb = new StringBuilder("<html><body>");
-        sb.append("<h2 style='margin-top:0'>").append(esc(b.getNamaBeasiswa())).append("</h2>");
-        sb.append("<p style='margin-top:0'><b><font color='").append(warna).append("'>")
-                .append(esc(Tampilan.status(b))).append("</font></b></p>");
+        // chip status di atas judul, sama seperti di kartu (HTML Swing tidak mendukung sudut bulat)
+        sb.append("<table cellspacing='0' cellpadding='4'><tr><td bgcolor='").append(Tampilan.hex(Tampilan.latarStatus(b)))
+                .append("'><b><font color='").append(warna).append("'>&nbsp;").append(esc(Tampilan.status(b)))
+                .append("&nbsp;</font></b></td></tr></table>");
+        sb.append("<h2 style='margin-top:8'>").append(esc(b.getNamaBeasiswa())).append("</h2>");
         sb.append("<table width='100%' cellspacing='0' cellpadding='3'>");
         baris(sb, "Penyelenggara", esc(b.getPenyelenggara()));
         baris(sb, "Jenjang", esc(b.getJenjang().toString()));

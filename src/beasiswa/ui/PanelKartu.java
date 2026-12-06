@@ -10,13 +10,14 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Kumpulan kartu dalam grid 2 atau 3 kolom (menyesuaikan lebar jendela).
+ * Kumpulan kartu dalam grid 1 sampai 4 kolom (menyesuaikan lebar jendela).
  * Dipasang di JScrollPane: lebarnya mengikuti jendela, tingginya bertambah
  * sesuai jumlah kartu sehingga bisa di-scroll ke bawah.
  */
 public class PanelKartu extends JPanel implements Scrollable {
     private static final int JARAK = 16;
-    private static final int LEBAR_3_KOLOM = 840;
+    private static final int LEBAR_MIN_KARTU = 260;
+    private static final int KOLOM_MAKS = 4;
 
     private final JPanel grid = new JPanel(new GridLayout(0, 3, JARAK, JARAK));
     private int kolom = 3;
@@ -30,7 +31,7 @@ public class PanelKartu extends JPanel implements Scrollable {
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                int baru = getWidth() >= LEBAR_3_KOLOM ? 3 : 2;
+                int baru = kolomUntuk(getWidth());
                 if (baru != kolom) {
                     kolom = baru;
                     grid.setLayout(new GridLayout(0, kolom, JARAK, JARAK));
@@ -38,6 +39,12 @@ public class PanelKartu extends JPanel implements Scrollable {
                 }
             }
         });
+    }
+
+    /** Kolom sebanyak mungkin selama tiap kartu tetap selebar LEBAR_MIN_KARTU (minimal 1, maksimal 4). */
+    public static int kolomUntuk(int lebarPanel) {
+        int muat = (lebarPanel - 2 * JARAK + JARAK) / (LEBAR_MIN_KARTU + JARAK);
+        return Math.max(1, Math.min(KOLOM_MAKS, muat));
     }
 
     /** Ganti isi dengan kartu untuk daftar ini; jika kosong, tampilkan pesan. */

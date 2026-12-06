@@ -17,12 +17,23 @@ import java.util.Objects;
 import java.util.Set;
 
 public class MainFrame extends JFrame {
+    /** Di bawah lebar ini panel filter disembunyikan dan dibuka lewat tombol Filter. */
+    private static final int LEBAR_SEMPIT = 820;
+    /** Di bawah lebar ini judul disembunyikan dan teks tombol dipendekkan supaya kolom cari tetap lega. */
+    private static final int LEBAR_SANGAT_SEMPIT = 600;
+
     private final BeasiswaService service;
     private final PenarikInfo penarik;
     private final PanelKartu kartu = new PanelKartu();
     private final PanelFilter filter = new PanelFilter(this::muatUlang, this::resetFilter);
+    private final JScrollPane scrollFilter = new JScrollPane(filter, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+            ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
     private final JTextField cari = new HintField(22, "Cari beasiswa...");
+    private final JLabel judul = new JLabel("Info Beasiswa");
+    private final JToggleButton tombolFilter = new JToggleButton("Filter");
+    private final JButton tambah = new JButton("+ Tambah Info");
     private final JLabel jumlah = new JLabel();
+    private Boolean sempit; // null sampai tata letak pertama kali diatur
     private String pengirimTerakhir = "";
     private String galatTerakhir;
     private boolean menahan; // true saat beberapa kontrol diubah sekaligus, supaya daftar dimuat sekali saja
@@ -48,12 +59,21 @@ public class MainFrame extends JFrame {
             }
         });
 
-        JLabel judul = new JLabel("Info Beasiswa");
         judul.setFont(judul.getFont().deriveFont(Font.BOLD, 20f));
         judul.setForeground(Tampilan.TEKS);
-        JButton tambah = new JButton("+ Tambah Info");
         tambah.setFont(tambah.getFont().deriveFont(Font.BOLD));
+        tambah.setToolTipText("Tambah info beasiswa baru");
         tambah.addActionListener(e -> bukaForm());
+        tombolFilter.setToolTipText("Tampilkan atau sembunyikan filter jenjang dan kategori");
+        tombolFilter.addActionListener(e -> {
+            scrollFilter.setVisible(tombolFilter.isSelected());
+            revalidate();
+        });
+
+        JPanel tombolAtas = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        tombolAtas.setOpaque(false);
+        tombolAtas.add(tombolFilter);
+        tombolAtas.add(tambah);
 
         JPanel atas = new JPanel(new BorderLayout(16, 0));
         atas.setBackground(Tampilan.KARTU);
@@ -62,7 +82,11 @@ public class MainFrame extends JFrame {
                 BorderFactory.createEmptyBorder(12, 16, 12, 16)));
         atas.add(judul, BorderLayout.WEST);
         atas.add(cari, BorderLayout.CENTER);
-        atas.add(tambah, BorderLayout.EAST);
+        atas.add(tombolAtas, BorderLayout.EAST);
+
+        // filter bisa di-scroll kalau jendela pendek
+        scrollFilter.setBorder(null);
+        scrollFilter.getVerticalScrollBar().setUnitIncrement(16);
 
         JScrollPane scroll = new JScrollPane(kartu, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -75,12 +99,36 @@ public class MainFrame extends JFrame {
                 BorderFactory.createEmptyBorder(8, 16, 8, 16)));
 
         add(atas, BorderLayout.NORTH);
-        add(filter, BorderLayout.WEST);
+        add(scrollFilter, BorderLayout.WEST);
         add(scroll, BorderLayout.CENTER);
         add(jumlah, BorderLayout.SOUTH);
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                aturTataLetak();
+            }
+        });
         setSize(1180, 720);
-        setMinimumSize(new Dimension(900, 520));
+        setMinimumSize(new Dimension(460, 420));
         setLocationRelativeTo(null);
+        aturTataLetak();
+    }
+
+    /** Sesuaikan header dan panel filter dengan lebar jendela. */
+    private void aturTataLetak() {
+        int lebar = getWidth();
+        boolean sempitBaru = lebar < LEBAR_SEMPIT;
+        if (!Boolean.valueOf(sempitBaru).equals(sempit)) {
+            sempit = sempitBaru;
+            // lebar: filter selalu tampil; sempit: tersembunyi sampai tombol Filter ditekan
+            tombolFilter.setVisible(sempitBaru);
+            tombolFilter.setSelected(false);
+            scrollFilter.setVisible(!sempitBaru);
+        }
+        boolean sangatSempit = lebar < LEBAR_SANGAT_SEMPIT;
+        judul.setVisible(!sangatSempit);
+        tambah.setText(sangatSempit ? "+ Tambah" : "+ Tambah Info");
+        revalidate();
     }
 
     /**
@@ -101,6 +149,9 @@ public class MainFrame extends JFrame {
             return;
         Set<Jenjang> j = filter.jenjangDipilih();
         Set<Kategori> k = filter.kategoriDipilih();
+        int dicentang = j.size() + k.size();
+        // saat panel filter tersembunyi, tombol tetap memberi tahu ada filter aktif
+        tombolFilter.setText(dicentang > 0 ? "Filter (" + dicentang + ")" : "Filter");
         boolean adaFilter = !cari.getText().trim().isEmpty() || !j.isEmpty() || !k.isEmpty();
         String pesanKosong = adaFilter
                 ? "Tidak ada info yang cocok.\nCoba ubah kata kunci atau filter."
@@ -146,7 +197,8 @@ public class MainFrame extends JFrame {
         DetailPanel isi = new DetailPanel();
         isi.tampilkan(b);
         dialog.add(isi);
-        dialog.setSize(460, 540);
+        dialog.setSize(Tampilan.muatDiLayar(this, 460, 540));
+        dialog.setMinimumSize(new Dimension(320, 300));
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }

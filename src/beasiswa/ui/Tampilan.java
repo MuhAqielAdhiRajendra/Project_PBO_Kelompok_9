@@ -2,7 +2,7 @@ package beasiswa.ui;
 
 import beasiswa.model.Beasiswa;
 
-import java.awt.Color;
+import java.awt.*;
 import java.time.format.DateTimeFormatter;
 
 /** Warna, format tanggal, dan teks status yang dipakai bersama oleh semua kelas di paket ui. */
@@ -43,6 +43,18 @@ final class Tampilan {
 
     static Color latarStatus(Beasiswa b) {
         return b.isLewat() ? ABU_MUDA : b.isSegeraTutup() ? MERAH_MUDA : HIJAU_MUDA;
+    }
+
+    /** Ukuran yang diinginkan, dikecilkan bila perlu supaya muat di layar tempat owner berada (tanpa taskbar). */
+    static Dimension muatDiLayar(Component owner, int lebar, int tinggi) {
+        GraphicsConfiguration gc = owner != null && owner.getGraphicsConfiguration() != null
+                ? owner.getGraphicsConfiguration()
+                : GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
+        Rectangle layar = gc.getBounds();
+        Insets taskbar = Toolkit.getDefaultToolkit().getScreenInsets(gc);
+        int maksLebar = layar.width - taskbar.left - taskbar.right - 40;
+        int maksTinggi = layar.height - taskbar.top - taskbar.bottom - 40;
+        return new Dimension(Math.min(lebar, maksLebar), Math.min(tinggi, maksTinggi));
     }
 
     /** Warna sebagai teks "#RRGGBB" untuk dipakai di HTML. */
