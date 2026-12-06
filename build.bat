@@ -7,5 +7,8 @@ setlocal enabledelayedexpansion
 (for /r src %%f in (*.java) do @(set "p=%%f" & echo "!p:\=/!")) > sources.txt
 javac --release 8 -encoding UTF-8 -d build @sources.txt || exit /b 1
 del sources.txt
-jar cfe InfoBeasiswa.jar beasiswa.Main -C build . || exit /b 1
+rem shim Oracle "javapath" tidak menyertakan jar.exe; kalau begitu panggil tool jar lewat java (JDK 9+)
+where jar >nul 2>nul
+if errorlevel 1 (set "JAR=java --module jdk.jartool/sun.tools.jar.Main") else (set "JAR=jar")
+%JAR% cfe InfoBeasiswa.jar beasiswa.Main -C build . || exit /b 1
 echo Selesai: InfoBeasiswa.jar  (jalankan: java -jar InfoBeasiswa.jar)
