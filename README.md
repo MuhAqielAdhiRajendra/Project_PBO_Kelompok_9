@@ -47,8 +47,7 @@ ProjectBeasiswa/
 │       └── Tampilan.java          Warna, format tanggal, dan teks status yang dipakai bersama
 ├── test/SelfTest.java             Uji mandiri berbasis assert (service + repository file)
 ├── data/beasiswa.json             Data aplikasi (dibuat otomatis, tidak masuk git)
-├── build.bat                      Kompilasi ke build/ lalu buat InfoBeasiswa.jar
-└── PRD — Aplikasi Info Beasiswa (Final Project PBO).pdf   Dokumen kebutuhan
+└── build.bat                      Kompilasi ke build/ lalu buat InfoBeasiswa.jar
 ```
 
 ### Alur antar lapisan
