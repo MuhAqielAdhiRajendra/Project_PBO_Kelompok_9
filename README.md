@@ -1,7 +1,7 @@
 # InfoBeasiswa
 
 Aplikasi desktop Java Swing untuk mencatat dan mencari info beasiswa (Final Project PBO).
-Fitur: tambah info, daftar urut deadline, cari, filter jenjang/kategori, dan panel detail.
+Fitur: tambah info, kartu 2–3 kolom urut deadline yang bisa di-scroll, cari, filter checklist jenjang/kategori, dan dialog detail.
 Deadline ≤ 7 hari tampil merah, info yang sudah lewat tampil abu-abu.
 
 ## Menjalankan
@@ -34,10 +34,13 @@ ProjectBeasiswa/
 │   │   ├── BeasiswaService.java   Tambah (dengan validasi), cari, filter, urut deadline
 │   │   └── ValidasiException.java Error validasi yang pesannya ditampilkan ke pengguna
 │   └── ui/                        Tampilan Swing
-│       ├── MainFrame.java         Jendela utama: pencarian, filter, tabel, panel detail
-│       ├── BeasiswaTableModel.java  Model tabel daftar beasiswa
-│       ├── DetailPanel.java       Panel kanan: semua field info yang dipilih
-│       └── FormBeasiswaDialog.java  Dialog form tambah info
+│       ├── MainFrame.java         Jendela utama: pencarian, filter (kiri), kartu (tengah)
+│       ├── PanelFilter.java       Checklist jenjang dan kategori (boleh centang lebih dari satu)
+│       ├── PanelKartu.java        Grid kartu 2/3 kolom di dalam JScrollPane
+│       ├── KartuBeasiswa.java     Satu kotak info; klik atau "Lihat Detail" membuka detail
+│       ├── DetailPanel.java       Isi dialog detail: semua field info yang dipilih
+│       ├── FormBeasiswaDialog.java  Dialog form tambah info
+│       └── Tampilan.java          Warna, format tanggal, dan teks status yang dipakai bersama
 ├── test/SelfTest.java             Uji mandiri berbasis assert (service + repository file)
 ├── data/beasiswa.json             Data aplikasi (dibuat otomatis, tidak masuk git)
 ├── build.bat                      Kompilasi ke build/ lalu buat InfoBeasiswa.jar
@@ -51,10 +54,10 @@ ui  ──►  service  ──►  repository (interface)  ──►  File / InM
  └──────────┴───────────────┴──► model (dipakai semua lapisan)
 ```
 
-- **Mau ubah tampilan?** Edit di `ui/`.
-- **Mau ubah aturan validasi atau urutan?** Edit `service/BeasiswaService.java`.
+- **Mau ubah tampilan?** Edit di `ui/`. Warna ada di `Tampilan.java`, isi kotak di `KartuBeasiswa.java`, jumlah kolom di `PanelKartu.java`.
+- **Mau ubah aturan validasi, filter, atau urutan?** Edit `service/BeasiswaService.java`.
 - **Mau ganti cara simpan (mis. database)?** Buat kelas baru yang meng-*implement* `BeasiswaRepository`, lalu ganti di `Main.java`. UI dan service tidak perlu diubah.
-- **Mau tambah field?** Ubah `model/Beasiswa.java`, lalu sesuaikan `FileBeasiswaRepository`, `FormBeasiswaDialog`, `DetailPanel`, dan (jika perlu tampil di tabel) `BeasiswaTableModel`.
+- **Mau tambah field?** Ubah `model/Beasiswa.java`, lalu sesuaikan `FileBeasiswaRepository`, `FormBeasiswaDialog`, `DetailPanel`, dan (jika perlu tampil di kotak) `KartuBeasiswa`.
 
 ## Menjalankan Tes
 

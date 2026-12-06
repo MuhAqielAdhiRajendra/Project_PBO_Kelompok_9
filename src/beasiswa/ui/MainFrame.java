@@ -8,94 +8,144 @@ import beasiswa.service.BeasiswaService;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
-import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 public class MainFrame extends JFrame {
-    private static final String SEMUA = "Semua";
-    private static final Color MERAH = new Color(0xC62828);
-
     private final BeasiswaService service;
-    private final BeasiswaTableModel tableModel = new BeasiswaTableModel();
-    private final JTable table = new JTable(tableModel);
-    private final DetailPanel detail = new DetailPanel();
-    private final JTextField cari = new JTextField(20);
-    private final JComboBox<Object> filterJenjang = new JComboBox<>();
-    private final JComboBox<Object> filterKategori = new JComboBox<>();
+    private final PanelKartu kartu = new PanelKartu();
+    private final PanelFilter filter = new PanelFilter(this::muatUlang, this::resetFilter);
+    private final JTextField cari = new HintField(22, "Cari beasiswa...");
     private final JLabel jumlah = new JLabel();
     private String pengirimTerakhir = "";
+    private String galatTerakhir;
+    private boolean menahan; // true saat beberapa kontrol diubah sekaligus, supaya daftar dimuat sekali saja
 
     public MainFrame(BeasiswaService service) {
         super("Info Beasiswa");
         this.service = service;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        filterJenjang.addItem(SEMUA);
-        for (Jenjang j : Jenjang.values()) filterJenjang.addItem(j);
-        filterJenjang.setPrototypeDisplayValue("Semua   ");
-        filterKategori.addItem(SEMUA);
-        for (Kategori k : Kategori.values()) filterKategori.addItem(k);
-
-        JButton tambah = new JButton("+ Tambah Info");
-        tambah.addActionListener(e -> bukaForm());
+        cari.setToolTipText("Cari di nama beasiswa, penyelenggara, deskripsi, atau pengirim");
         cari.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { muatUlang(); }
-            public void removeUpdate(DocumentEvent e) { muatUlang(); }
-            public void changedUpdate(DocumentEvent e) { muatUlang(); }
-        });
-        filterJenjang.addActionListener(e -> muatUlang());
-        filterKategori.addActionListener(e -> muatUlang());
+            public void insertUpdate(DocumentEvent e) {
+                muatUlang();
+            }
 
-        JPanel atas = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
-        atas.add(new JLabel("Cari:"));
-        atas.add(cari);
-        atas.add(new JLabel("Jenjang:"));
-        atas.add(filterJenjang);
-        atas.add(new JLabel("Kategori:"));
-        atas.add(filterKategori);
-        atas.add(tambah);
+            public void removeUpdate(DocumentEvent e) {
+                muatUlang();
+            }
 
-        table.setRowHeight(24);
-        table.setAutoCreateRowSorter(false); // urutan sudah dari service (deadline terdekat)
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setDefaultRenderer(Object.class, new StatusRenderer());
-        table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                int row = table.getSelectedRow();
-                detail.tampilkan(row < 0 ? null : tableModel.getAt(row));
+            public void changedUpdate(DocumentEvent e) {
+                muatUlang();
             }
         });
 
-        JSplitPane tengah = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(table), detail);
-        tengah.setResizeWeight(0.65);
+        JLabel judul = new JLabel("Info Beasiswa");
+        judul.setFont(judul.getFont().deriveFont(Font.BOLD, 20f));
+        judul.setForeground(Tampilan.TEKS);
+        JButton tambah = new JButton("+ Tambah Info");
+        tambah.setFont(tambah.getFont().deriveFont(Font.BOLD));
+        tambah.addActionListener(e -> bukaForm());
 
-        jumlah.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        JPanel atas = new JPanel(new BorderLayout(16, 0));
+        atas.setBackground(Tampilan.KARTU);
+        atas.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, Tampilan.GARIS),
+                BorderFactory.createEmptyBorder(12, 16, 12, 16)));
+        atas.add(judul, BorderLayout.WEST);
+        atas.add(cari, BorderLayout.CENTER);
+        atas.add(tambah, BorderLayout.EAST);
+
+        JScrollPane scroll = new JScrollPane(kartu, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(Tampilan.LATAR);
+
+        jumlah.setForeground(Tampilan.TEKS_PUDAR);
+        jumlah.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Tampilan.GARIS),
+                BorderFactory.createEmptyBorder(8, 16, 8, 16)));
 
         add(atas, BorderLayout.NORTH);
-        add(tengah, BorderLayout.CENTER);
+        add(filter, BorderLayout.WEST);
+        add(scroll, BorderLayout.CENTER);
         add(jumlah, BorderLayout.SOUTH);
-        setSize(1100, 600);
+        setSize(1180, 720);
+        setMinimumSize(new Dimension(900, 520));
         setLocationRelativeTo(null);
     }
 
-    /** Dipanggil sekali saat aplikasi dibuka. File hilang/rusak tidak membuat aplikasi crash. */
+    /**
+     * Dipanggil sekali saat aplikasi dibuka. File hilang/rusak tidak membuat
+     * aplikasi crash.
+     */
     public void muatAwal() {
         muatUlang();
     }
 
     private void muatUlang() {
-        Jenjang j = filterJenjang.getSelectedItem() instanceof Jenjang ? (Jenjang) filterJenjang.getSelectedItem() : null;
-        Kategori k = filterKategori.getSelectedItem() instanceof Kategori ? (Kategori) filterKategori.getSelectedItem() : null;
+        muatUlang(null);
+    }
+
+    /** Muat ulang kartu sesuai pencarian + centang filter. Jika idGulir diisi, daftar digulir ke kartu itu. */
+    private void muatUlang(String idGulir) {
+        if (menahan)
+            return;
+        Set<Jenjang> j = filter.jenjangDipilih();
+        Set<Kategori> k = filter.kategoriDipilih();
+        boolean adaFilter = !cari.getText().trim().isEmpty() || !j.isEmpty() || !k.isEmpty();
+        String pesanKosong = adaFilter
+                ? "Tidak ada info yang cocok.\nCoba ubah kata kunci atau filter."
+                : "Belum ada info beasiswa.\nKlik \"+ Tambah Info\" untuk menambahkan.";
+
+        List<Beasiswa> daftar;
         try {
-            tableModel.setData(service.cari(cari.getText(), j, k));
+            daftar = service.cari(cari.getText(), j, k);
+            galatTerakhir = null;
         } catch (IOException ex) {
-            tableModel.setData(new ArrayList<>());
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal memuat data", JOptionPane.WARNING_MESSAGE);
+            daftar = new ArrayList<>();
+            if (!Objects.equals(ex.getMessage(), galatTerakhir)) {
+                galatTerakhir = ex.getMessage();
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Gagal memuat data", JOptionPane.WARNING_MESSAGE);
+            }
         }
-        jumlah.setText(tableModel.getRowCount() + " info ditampilkan");
-        detail.tampilkan(null);
+        kartu.tampilkan(daftar, this::bukaDetail, pesanKosong);
+        if (idGulir != null)
+            kartu.gulirKe(idGulir);
+
+        int segera = 0;
+        for (Beasiswa b : daftar)
+            if (b.isSegeraTutup())
+                segera++;
+        jumlah.setText(daftar.size() + " info ditampilkan" + (segera > 0 ? "  ·  " + segera + " segera tutup" : ""));
+    }
+
+    /** Hapus kata kunci dan centang tanpa memuat ulang daftar. */
+    private void kosongkanFilter() {
+        menahan = true;
+        cari.setText("");
+        filter.kosongkan();
+        menahan = false;
+    }
+
+    private void resetFilter() {
+        kosongkanFilter();
+        muatUlang();
+    }
+
+    private void bukaDetail(Beasiswa b) {
+        JDialog dialog = new JDialog(this, "Detail Beasiswa", true);
+        DetailPanel isi = new DetailPanel();
+        isi.tampilkan(b);
+        dialog.add(isi);
+        dialog.setSize(460, 540);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     private void bukaForm() {
@@ -103,21 +153,32 @@ public class MainFrame extends JFrame {
         dialog.setVisible(true);
         if (dialog.isTersimpan()) {
             pengirimTerakhir = dialog.getNamaPengirim();
-            muatUlang();
+            kosongkanFilter(); // supaya info baru pasti tampil, lalu daftar digulir ke kartunya
+            muatUlang(dialog.getHasil().getId());
         }
     }
 
-    /** Merah untuk "segera tutup", abu-abu redup untuk yang sudah lewat. */
-    private class StatusRenderer extends DefaultTableCellRenderer {
+    /** Kolom isian dengan teks petunjuk abu-abu selama masih kosong. */
+    private static class HintField extends JTextField {
+        private final String hint;
+
+        HintField(int kolom, String hint) {
+            super(kolom);
+            this.hint = hint;
+        }
+
         @Override
-        public Component getTableCellRendererComponent(JTable t, Object value, boolean selected,
-                                                       boolean focus, int row, int col) {
-            super.getTableCellRendererComponent(t, value, selected, focus, row, col);
-            if (!selected) {
-                Beasiswa b = tableModel.getAt(row);
-                setForeground(b.isLewat() ? Color.GRAY : b.isSegeraTutup() && col == 5 ? MERAH : t.getForeground());
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (getText().isEmpty()) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setColor(Color.GRAY);
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(hint, getInsets().left + 2, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+                g2.dispose();
             }
-            return this;
         }
     }
 }
