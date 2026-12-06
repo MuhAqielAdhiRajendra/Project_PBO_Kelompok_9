@@ -1,5 +1,6 @@
 package beasiswa;
 
+import beasiswa.ai.PenarikGemini;
 import beasiswa.repository.FileBeasiswaRepository;
 import beasiswa.service.BeasiswaService;
 import beasiswa.ui.MainFrame;
@@ -17,7 +18,8 @@ public class Main {
             }
             // ganti baris ini dengan RemoteBeasiswaRepository saat server sudah ada
             BeasiswaService service = new BeasiswaService(new FileBeasiswaRepository(Paths.get("data", "beasiswa.json")));
-            MainFrame frame = new MainFrame(service);
+            // kunci API dan model dibaca dari file .env di folder tempat aplikasi dijalankan
+            MainFrame frame = new MainFrame(service, PenarikGemini.dariEnv(Paths.get(".env")));
             frame.setVisible(true);
             frame.muatAwal();
         });

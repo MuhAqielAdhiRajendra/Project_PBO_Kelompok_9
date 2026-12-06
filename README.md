@@ -26,6 +26,10 @@ ProjectBeasiswa/
 │   │   ├── Beasiswa.java          Satu info beasiswa + hitung sisa hari ke deadline
 │   │   ├── Jenjang.java           Enum jenjang pendidikan (D3, S1, S2, S3, UMUM)
 │   │   └── Kategori.java          Enum gabungan cakupan dana × lokasi (Penuh/Parsial × Dalam/Luar Negeri)
+│   ├── ai/                        Isi otomatis dari link/teks (opsional)
+│   │   ├── PenarikInfo.java       Interface; form hanya mengenal ini
+│   │   ├── PenarikGemini.java     Panggil Gemini API, baca .env, ambil halaman web
+│   │   └── DraftBeasiswa.java     Hasil tebakan AI (field yang tidak ketemu = null)
 │   ├── repository/                Penyimpanan data
 │   │   ├── BeasiswaRepository.java       Interface; service dan UI hanya mengenal ini
 │   │   ├── FileBeasiswaRepository.java   Simpan ke file JSON (parser JSON buatan sendiri)
@@ -58,6 +62,19 @@ ui  ──►  service  ──►  repository (interface)  ──►  File / InM
 - **Mau ubah aturan validasi, filter, atau urutan?** Edit `service/BeasiswaService.java`.
 - **Mau ganti cara simpan (mis. database)?** Buat kelas baru yang meng-*implement* `BeasiswaRepository`, lalu ganti di `Main.java`. UI dan service tidak perlu diubah.
 - **Mau tambah field?** Ubah `model/Beasiswa.java`, lalu sesuaikan `FileBeasiswaRepository`, `FormBeasiswaDialog`, `DetailPanel`, dan (jika perlu tampil di kotak) `KartuBeasiswa`.
+
+## Isi Otomatis dengan AI (opsional)
+
+Di dialog Tambah Info, tempel link atau teks pengumuman beasiswa lalu klik **Isi otomatis**. Aplikasi
+mengambil halaman (jika berupa link), mengirim teksnya ke Gemini API, dan mengisi form. Hasilnya hanya
+tebakan: periksa dulu (terutama deadline) lalu klik Simpan sendiri.
+
+1. Salin `.env.example` menjadi `.env` di folder tempat aplikasi dijalankan.
+2. Isi `GEMINI_API_KEY` (gratis di https://aistudio.google.com/apikey). `GEMINI_MODEL` bisa diganti kapan saja.
+3. Jalankan ulang aplikasi. Tanpa kunci, aplikasi tetap berjalan normal dan hanya fitur ini yang menolak dengan pesan jelas.
+
+`.env` sudah masuk `.gitignore`; jangan pernah di-commit. Kode ada di `src/beasiswa/ai/` (interface `PenarikInfo`,
+implementasi `PenarikGemini`). Link yang dimuat lewat JavaScript atau perlu login tidak terbaca; tempel teksnya langsung.
 
 ## Menjalankan Tes
 

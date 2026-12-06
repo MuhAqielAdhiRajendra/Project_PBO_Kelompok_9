@@ -1,5 +1,6 @@
 package beasiswa.ui;
 
+import beasiswa.ai.PenarikInfo;
 import beasiswa.model.Beasiswa;
 import beasiswa.model.Jenjang;
 import beasiswa.model.Kategori;
@@ -17,6 +18,7 @@ import java.util.Set;
 
 public class MainFrame extends JFrame {
     private final BeasiswaService service;
+    private final PenarikInfo penarik;
     private final PanelKartu kartu = new PanelKartu();
     private final PanelFilter filter = new PanelFilter(this::muatUlang, this::resetFilter);
     private final JTextField cari = new HintField(22, "Cari beasiswa...");
@@ -25,9 +27,10 @@ public class MainFrame extends JFrame {
     private String galatTerakhir;
     private boolean menahan; // true saat beberapa kontrol diubah sekaligus, supaya daftar dimuat sekali saja
 
-    public MainFrame(BeasiswaService service) {
+    public MainFrame(BeasiswaService service, PenarikInfo penarik) {
         super("Info Beasiswa");
         this.service = service;
+        this.penarik = penarik;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         cari.setToolTipText("Cari di nama beasiswa, penyelenggara, deskripsi, atau pengirim");
@@ -149,7 +152,7 @@ public class MainFrame extends JFrame {
     }
 
     private void bukaForm() {
-        FormBeasiswaDialog dialog = new FormBeasiswaDialog(this, service, pengirimTerakhir);
+        FormBeasiswaDialog dialog = new FormBeasiswaDialog(this, service, penarik, pengirimTerakhir);
         dialog.setVisible(true);
         if (dialog.isTersimpan()) {
             pengirimTerakhir = dialog.getNamaPengirim();
