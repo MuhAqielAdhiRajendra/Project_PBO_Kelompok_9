@@ -1,13 +1,13 @@
 # InfoBeasiswa
 
 Aplikasi desktop Java Swing untuk mencatat dan mencari info beasiswa (Final Project PBO).
-Fitur: tambah info, kartu 2–3 kolom urut deadline yang bisa di-scroll, cari, filter checklist jenjang/kategori, dan dialog detail.
+Fitur: tambah info, kartu 1–4 kolom (menyesuaikan lebar jendela) urut deadline, cari, filter checklist jenjang/kategori, dan dialog detail.
 Deadline ≤ 7 hari tampil merah, info yang sudah lewat tampil abu-abu.
 
 ## Menjalankan
 
-Butuh JDK 8 atau lebih baru (`javac` dan `jar` ada di PATH). Jika muncul `'jar' is not recognized`,
-tambahkan folder `bin` JDK (mis. `C:\Program Files\Java\jdk-XX\bin`) ke PATH. Shim `Common Files\Oracle\Java\javapath` tidak menyertakan `jar`.
+Butuh JDK 9 atau lebih baru dengan `javac` di PATH (hasil kompilasi tetap jalan di Java 8). Jika `jar` tidak ada
+di PATH, `build.bat` memanggil tool jar lewat `java`. Tutup aplikasi dulu sebelum build, karena file `.jar` yang sedang dibuka tidak bisa ditimpa.
 
 ```bat
 build.bat
@@ -26,10 +26,6 @@ ProjectBeasiswa/
 │   │   ├── Beasiswa.java          Satu info beasiswa + hitung sisa hari ke deadline
 │   │   ├── Jenjang.java           Enum jenjang pendidikan (D3, S1, S2, S3, UMUM)
 │   │   └── Kategori.java          Enum gabungan cakupan dana × lokasi (Penuh/Parsial × Dalam/Luar Negeri)
-│   ├── ai/                        Isi otomatis dari link/teks (opsional)
-│   │   ├── PenarikInfo.java       Interface; form hanya mengenal ini
-│   │   ├── PenarikGemini.java     Panggil Gemini API, baca .env, ambil halaman web
-│   │   └── DraftBeasiswa.java     Hasil tebakan AI (field yang tidak ketemu = null)
 │   ├── repository/                Penyimpanan data
 │   │   ├── BeasiswaRepository.java       Interface; service dan UI hanya mengenal ini
 │   │   ├── FileBeasiswaRepository.java   Simpan ke file JSON (parser JSON buatan sendiri)
@@ -38,9 +34,9 @@ ProjectBeasiswa/
 │   │   ├── BeasiswaService.java   Tambah (dengan validasi), cari, filter, urut deadline
 │   │   └── ValidasiException.java Error validasi yang pesannya ditampilkan ke pengguna
 │   └── ui/                        Tampilan Swing
-│       ├── MainFrame.java         Jendela utama: pencarian, filter (kiri), kartu (tengah)
+│       ├── MainFrame.java         Jendela utama: pencarian, filter (kiri, disembunyikan saat sempit), kartu
 │       ├── PanelFilter.java       Checklist jenjang dan kategori (boleh centang lebih dari satu)
-│       ├── PanelKartu.java        Grid kartu 2/3 kolom di dalam JScrollPane
+│       ├── PanelKartu.java        Grid kartu 1–4 kolom di dalam JScrollPane
 │       ├── KartuBeasiswa.java     Satu kotak info; klik atau "Lihat Detail" membuka detail
 │       ├── DetailPanel.java       Isi dialog detail: semua field info yang dipilih
 │       ├── FormBeasiswaDialog.java  Dialog form tambah info
@@ -61,19 +57,6 @@ ui  ──►  service  ──►  repository (interface)  ──►  File / InM
 - **Mau ubah aturan validasi, filter, atau urutan?** Edit `service/BeasiswaService.java`.
 - **Mau ganti cara simpan (mis. database)?** Buat kelas baru yang meng-*implement* `BeasiswaRepository`, lalu ganti di `Main.java`. UI dan service tidak perlu diubah.
 - **Mau tambah field?** Ubah `model/Beasiswa.java`, lalu sesuaikan `FileBeasiswaRepository`, `FormBeasiswaDialog`, `DetailPanel`, dan (jika perlu tampil di kotak) `KartuBeasiswa`.
-
-## Isi Otomatis dengan AI (opsional)
-
-Di dialog Tambah Info, tempel link atau teks pengumuman beasiswa lalu klik **Isi otomatis**. Aplikasi
-mengambil halaman (jika berupa link), mengirim teksnya ke Gemini API, dan mengisi form. Hasilnya hanya
-tebakan: periksa dulu (terutama deadline) lalu klik Simpan sendiri.
-
-1. Salin `.env.example` menjadi `.env` di folder tempat aplikasi dijalankan.
-2. Isi `GEMINI_API_KEY` (gratis di https://aistudio.google.com/apikey). `GEMINI_MODEL` bisa diganti kapan saja.
-3. Jalankan ulang aplikasi. Tanpa kunci, aplikasi tetap berjalan normal dan hanya fitur ini yang menolak dengan pesan jelas.
-
-`.env` sudah masuk `.gitignore`; jangan pernah di-commit. Kode ada di `src/beasiswa/ai/` (interface `PenarikInfo`,
-implementasi `PenarikGemini`). Link yang dimuat lewat JavaScript atau perlu login tidak terbaca; tempel teksnya langsung.
 
 ## Menjalankan Tes
 

@@ -1,7 +1,5 @@
 package beasiswa.ui;
 
-import beasiswa.ai.DraftBeasiswa;
-import beasiswa.ai.PenarikInfo;
 import beasiswa.model.Beasiswa;
 import beasiswa.model.Jenjang;
 import beasiswa.model.Kategori;
@@ -17,7 +15,6 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
-import java.util.concurrent.ExecutionException;
 
 /**
  * Form tambah info. Validasi tetap di BeasiswaService; dialog hanya menampilkan
@@ -25,11 +22,7 @@ import java.util.concurrent.ExecutionException;
  */
 public class FormBeasiswaDialog extends JDialog {
     private final BeasiswaService service;
-    private final PenarikInfo penarik;
     private Beasiswa hasil;
-
-    private final JTextArea masukan = new JTextArea(3, 28);
-    private final JButton isiOtomatis = new JButton("Isi otomatis");
 
     private final JTextField namaPengirim = new JTextField(28);
     private final JTextField namaBeasiswa = new JTextField(28);
@@ -40,10 +33,9 @@ public class FormBeasiswaDialog extends JDialog {
     private final JTextField link = new JTextField(28);
     private final JTextArea deskripsi = new JTextArea(6, 28);
 
-    public FormBeasiswaDialog(Frame owner, BeasiswaService service, PenarikInfo penarik, String pengirimTerakhir) {
+    public FormBeasiswaDialog(Frame owner, BeasiswaService service, String pengirimTerakhir) {
         super(owner, "Tambah Info Beasiswa", true);
         this.service = service;
-        this.penarik = penarik;
 
         namaPengirim.setText(pengirimTerakhir);
         deadline.setEditor(new JSpinner.DateEditor(deadline, "dd-MM-yyyy"));
@@ -96,35 +88,8 @@ public class FormBeasiswaDialog extends JDialog {
         getRootPane().registerKeyboardAction(e -> dispose(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
-        masukan.setLineWrap(true);
-        masukan.setWrapStyleWord(true);
-        isiOtomatis.setPreferredSize(new Dimension(120, isiOtomatis.getPreferredSize().height));
-        masukan.setToolTipText("Link (http/https) atau teks pengumuman beasiswa");
-        isiOtomatis.addActionListener(e -> isiOtomatis());
-        // bagian AI dibedakan dengan latar abu-abu muda, seperti area kartu di jendela utama
-        JLabel petunjuk = new JLabel("Opsional: tempel link atau teks pengumuman, lalu klik Isi otomatis.");
-        petunjuk.setForeground(Tampilan.TEKS_PUDAR);
-        JPanel judulOtomatis = new JPanel(new BorderLayout(0, 4));
-        judulOtomatis.setOpaque(false);
-        judulOtomatis.add(seksi("ISI OTOMATIS DENGAN AI"), BorderLayout.NORTH);
-        judulOtomatis.add(petunjuk, BorderLayout.CENTER);
-        JScrollPane scrollMasukan = new JScrollPane(masukan);
-        scrollMasukan.setBorder(BorderFactory.createLineBorder(Tampilan.GARIS));
-        JPanel otomatis = new JPanel(new BorderLayout(8, 8));
-        otomatis.setBackground(Tampilan.LATAR);
-        otomatis.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Tampilan.GARIS),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
-        otomatis.add(judulOtomatis, BorderLayout.NORTH);
-        otomatis.add(scrollMasukan, BorderLayout.CENTER);
-        JPanel tombolOtomatis = new JPanel(new BorderLayout());
-        tombolOtomatis.setOpaque(false);
-        tombolOtomatis.add(isiOtomatis, BorderLayout.NORTH);
-        otomatis.add(tombolOtomatis, BorderLayout.EAST);
-
         // isian di dalam scroll supaya tetap bisa dipakai di layar pendek; tombol Simpan selalu terlihat di bawah
         PanelGulir isiForm = new PanelGulir();
-        isiForm.add(otomatis, BorderLayout.NORTH);
         isiForm.add(form, BorderLayout.CENTER);
         JScrollPane scrollIsi = new JScrollPane(isiForm, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
@@ -224,56 +189,6 @@ public class FormBeasiswaDialog extends JDialog {
                 return c;
             }
         });
-    }
-
-    /** Panggilan jaringan berjalan di thread latar supaya jendela tidak membeku. */
-    private void isiOtomatis() {
-        final String isi = masukan.getText().trim();
-        if (isi.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Tempel link atau teks pengumuman dulu.",
-                    "Isi otomatis", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        isiOtomatis.setEnabled(false);
-        isiOtomatis.setText("Memproses...");
-        new SwingWorker<DraftBeasiswa, Void>() {
-            @Override
-            protected DraftBeasiswa doInBackground() throws Exception {
-                return penarik.tarik(isi);
-            }
-
-            @Override
-            protected void done() {
-                isiOtomatis.setEnabled(true);
-                isiOtomatis.setText("Isi otomatis");
-                if (!isDisplayable()) return; // dialog sudah ditutup
-                try {
-                    terapkan(get(), isi);
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                } catch (ExecutionException ex) {
-                    Throwable sebab = ex.getCause() == null ? ex : ex.getCause();
-                    String pesan = sebab.getMessage() == null ? sebab.toString() : sebab.getMessage();
-                    JOptionPane.showMessageDialog(FormBeasiswaDialog.this, pesan,
-                            "Isi otomatis gagal", JOptionPane.WARNING_MESSAGE);
-                }
-            }
-        }.execute();
-    }
-
-    /** Hanya mengisi field yang ditemukan AI. Pengguna tetap memeriksa dan menekan Simpan sendiri. */
-    private void terapkan(DraftBeasiswa d, String isi) {
-        if (d.getNamaBeasiswa() != null) namaBeasiswa.setText(d.getNamaBeasiswa());
-        if (d.getPenyelenggara() != null) penyelenggara.setText(d.getPenyelenggara());
-        if (d.getDeadline() != null)
-            deadline.setValue(Date.from(d.getDeadline().atStartOfDay(ZoneId.systemDefault()).toInstant()));
-        if (d.getJenjang() != null) jenjang.setSelectedItem(d.getJenjang());
-        if (d.getKategori() != null) kategori.setSelectedItem(d.getKategori());
-        if (d.getDeskripsi() != null) deskripsi.setText(d.getDeskripsi());
-        if (isi.matches("(?i)^https?://\\S+$")) link.setText(isi);
-        JOptionPane.showMessageDialog(this,
-                "Form sudah diisi. Periksa lagi, terutama deadline, sebelum menekan Simpan.",
-                "Isi otomatis", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void simpan() {
